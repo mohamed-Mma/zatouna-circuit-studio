@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Icon from "./Icons";
 import type Peer from "peerjs";
 import type { DataConnection, MediaConnection } from "peerjs";
 
@@ -18,9 +19,9 @@ type Msg =
 
 type Member = { id: string; name: string; call: boolean };
 
-function Video({ stream, label, muted }: { stream: MediaStream; label: string; muted?: boolean }) {
+function Video({ stream, label, muted, className = "" }: { stream: MediaStream; label: string; muted?: boolean; className?: string }) {
   return (
-    <figure className="relative">
+    <figure className={`relative overflow-hidden bg-slate-900 ${className}`}>
       <video
         autoPlay
         playsInline
@@ -28,8 +29,13 @@ function Video({ stream, label, muted }: { stream: MediaStream; label: string; m
         ref={(el) => {
           if (el && el.srcObject !== stream) el.srcObject = stream;
         }}
-        className="w-full aspect-video rounded-lg bg-slate-950 object-cover"
+        className="absolute inset-0 w-full h-full object-cover"
       />
+      {stream.getVideoTracks().length === 0 && (
+        <div className="absolute inset-0 grid place-items-center">
+          <span className="grid place-items-center size-20 max-w-[60%] max-h-[60%] rounded-full bg-slate-700 text-3xl">{label.slice(0, 1)}</span>
+        </div>
+      )}
       <figcaption className="absolute bottom-1 right-2 text-xs bg-slate-950/70 rounded px-1">{label}</figcaption>
     </figure>
   );
@@ -82,6 +88,7 @@ export default function Room<C extends Item, W extends Item>({
   const [remote, setRemote] = useState<Record<string, MediaStream>>({});
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  const [mini, setMini] = useState(false);
   const [chat, setChat] = useState<Chat[]>([]);
   const [draft, setDraft] = useState("");
   const [unread, setUnread] = useState(0);
@@ -177,6 +184,8 @@ export default function Room<C extends Item, W extends Item>({
       setCamOn(video);
       setError("");
       setLocal(s);
+      setMini(false);
+      setOpen(false);
       announce(true);
     } catch {
       setError("مقدرناش نفتح المايك أو الكاميرا. اسمح بيهم من المتصفح.");
@@ -380,26 +389,10 @@ export default function Room<C extends Item, W extends Item>({
                 <button className="text-rose-400" onClick={() => leave()}>اخرج</button>
               </div>
               <p className="text-xs text-slate-400">{members.map((m) => m.name).join("، ")}</p>
-              {local ? (
-                <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Video stream={local} label="أنت" muted />
-                    {Object.entries(remote).map(([id, s]) => (
-                      <Video key={id} stream={s} label={members.find((m) => m.id === id)?.name ?? ""} />
-                    ))}
-                  </div>
-                  <div className="flex gap-3 text-xs">
-                    <button className="underline" onClick={() => toggle("audio")}>{micOn ? "اقفل المايك" : "افتح المايك"}</button>
-                    {local.getVideoTracks().length > 0 && (
-                      <button className="underline" onClick={() => toggle("video")}>{camOn ? "اقفل الكاميرا" : "افتح الكاميرا"}</button>
-                    )}
-                    <button className="text-rose-400" onClick={endCall}>إنهاء المكالمة</button>
-                  </div>
-                </>
-              ) : (
+              {!local && (
                 <div className="flex gap-2">
-                  <button className={primary} onClick={() => joinCall(false)}>مكالمة صوت</button>
-                  <button className={primary} onClick={() => joinCall(true)}>مكالمة فيديو</button>
+                  <button className={primary} onClick={() => joinCall(false)}><Icon name="phone" /> مكالمة صوت</button>
+                  <button className={primary} onClick={() => joinCall(true)}><Icon name="video" /> مكالمة فيديو</button>
                 </div>
               )}
               {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
@@ -430,6 +423,61 @@ export default function Room<C extends Item, W extends Item>({
             </>
           )}
         </section>
+      )}
+
+      {!local && status === "on" && members.some((m) => m.call) && (
+        <div className="fixed top-20 inset-x-0 mx-auto w-fit z-[55] flex items-center gap-3 rounded-full bg-emerald-600 text-white pr-4 pl-2 py-2 text-sm shadow-xl">
+          مكالمة شغالة
+          <button className="flex items-center gap-1 rounded-full bg-white text-emerald-700 font-bold px-3 py-1" onClick={() => joinCall(false)}>
+            <Icon name="phone" size={14} /> صوت
+          </button>
+          <button className="flex items-center gap-1 rounded-full bg-white text-emerald-700 font-bold px-3 py-1" onClick={() => joinCall(true)}>
+            <Icon name="video" size={14} /> فيديو
+          </button>
+        </div>
+      )}
+
+      {local && (
+        <div
+          role="dialog"
+          aria-label="المكالمة"
+          className={`fixed z-[60] flex flex-col bg-slate-950 text-slate-100 ${mini ? "top-20 left-4 w-44 h-60 rounded-2xl overflow-hidden shadow-2xl border border-slate-700" : "inset-0"}`}
+        >
+          <div className="relative flex-1 min-h-0">
+            <div className={`grid h-full gap-1 ${Object.keys(remote).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+              {Object.entries(remote).map(([id, s]) => (
+                <Video key={id} stream={s} label={members.find((m) => m.id === id)?.name ?? ""} />
+              ))}
+              {Object.keys(remote).length === 0 && <p className="place-self-center text-sm text-slate-400">في انتظار الباقيين…</p>}
+            </div>
+            <Video
+              stream={local}
+              label="أنت"
+              muted
+              className={`absolute! rounded-xl border border-slate-600 shadow-xl ${mini ? "bottom-1 left-1 w-14 h-20" : "top-4 left-4 w-28 h-40 sm:w-44 sm:h-60"}`}
+            />
+          </div>
+          <div className={`flex justify-center ${mini ? "gap-2 p-2" : "gap-4 p-5"}`}>
+            {[
+              { label: mini ? "تكبير" : "تصغير", icon: mini ? ("expand" as const) : ("minimize" as const), run: () => setMini(!mini), show: true },
+              { label: "المايك", icon: micOn ? ("mic" as const) : ("micOff" as const), run: () => toggle("audio"), show: !mini },
+              { label: "الكاميرا", icon: camOn ? ("video" as const) : ("videoOff" as const), run: () => toggle("video"), show: !mini && local.getVideoTracks().length > 0 },
+              { label: "إنهاء المكالمة", icon: "hangup" as const, run: endCall, show: true },
+            ]
+              .filter((b) => b.show)
+              .map((b) => (
+                <button
+                  key={b.label}
+                  aria-label={b.label}
+                  title={b.label}
+                  onClick={b.run}
+                  className={`grid place-items-center rounded-full text-white ${mini ? "size-10" : "size-14"} ${b.icon === "hangup" ? "bg-red-600" : "bg-slate-700"}`}
+                >
+                  <Icon name={b.icon} size={mini ? 18 : 24} />
+                </button>
+              ))}
+          </div>
+        </div>
       )}
     </>
   );

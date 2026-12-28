@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import Room from "./Room";
+import Icon from "./Icons";
 import Tools from "./Tools";
 
 // ==========================================
@@ -712,7 +713,7 @@ const TEMPLATES: CircuitTemplate[] = [
   {
     id: "ai_smart_robot",
     title: "1. الروبوت التفاعلي الذكي (مشروعك)",
-    badge: "مشروعك المتكامل ⭐",
+    badge: "مشروعك المتكامل",
     description:
       "أردوينو ميجا + كاميرا ESP32-CAM + شاشة وجه TFT + حساسات مسافة + بلوتوث HC-05 + درايفر L298N + بطارية 12V.",
     components: [
@@ -989,7 +990,7 @@ function runCircuitSimulation(
           voltage: p.voltage,
           currentMa: 65,
           burned: false,
-          statusText: "شاشة الوجه التفاعلية نشطة 😊",
+          statusText: "شاشة الوجه التفاعلية نشطة",
         };
       }
     } else if (c.kind === "hc05") {
@@ -1018,7 +1019,7 @@ function runCircuitSimulation(
           voltage: p.voltage,
           currentMa: Math.round(currentMa * 10) / 10,
           burned,
-          statusText: burned ? "💥 احترق! تيار زائد بدون مقاومة" : `مضيء بأمان (${Math.round(currentMa)} mA)`,
+          statusText: burned ? "احترق! تيار زائد بدون مقاومة" : `مضيء بأمان (${Math.round(currentMa)} mA)`,
         };
       }
     } else if (c.kind === "rgb_led") {
@@ -1036,7 +1037,7 @@ function runCircuitSimulation(
           voltage: activeP.voltage,
           currentMa: Math.round(currentMa),
           burned,
-          statusText: burned ? "💥 تيار زائد!" : "مضيء بنجاح",
+          statusText: burned ? "تيار زائد!" : "مضيء بنجاح",
         };
       }
     } else if (c.kind === "dc_motor") {
@@ -1592,7 +1593,7 @@ function ComponentGraphic({
           <line x1="50" y1="68" x2="50" y2="112" stroke="#94a3b8" strokeWidth="3.2" strokeLinecap="round" />
           <path d="M22 62 V39 A17 17 0 0 1 56 39 V62 Z" fill={domeFill} />
           <rect x="19" y="60" width="38" height="7" rx="2" fill={domeFill} />
-          {burned && <text x="39" y="48" textAnchor="middle" fontSize="16">💥</text>}
+          {burned && <text x="39" y="48" textAnchor="middle" fontSize="16">!</text>}
         </svg>
       );
     }
@@ -1763,6 +1764,7 @@ export default function ZatounaCircuitStudio() {
   const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [libOpen, setLibOpen] = useState(true);
 
   const simResults = useMemo(
     () => runCircuitSimulation(components, wires, isSimRunning),
@@ -1999,7 +2001,7 @@ export default function ZatounaCircuitStudio() {
                 : "bg-slate-700 hover:bg-slate-600 text-white"
             }`}
           >
-            <span>{isSimRunning ? "⏹ إيقاف المحاكاة" : "▶ بدء المحاكاة"}</span>
+            <span><Icon name={isSimRunning ? "stop" : "play"} size={14} /> {isSimRunning ? "إيقاف المحاكاة" : "بدء المحاكاة"}</span>
           </button>
 
           <button
@@ -2024,7 +2026,7 @@ export default function ZatounaCircuitStudio() {
                 : "bg-slate-100 border-slate-300 text-slate-700"
             }`}
           >
-            {darkWorkbench ? "☀️" : "🌙"}
+            <Icon name={darkWorkbench ? "sun" : "moon"} />
           </button>
 
           <button
@@ -2039,6 +2041,13 @@ export default function ZatounaCircuitStudio() {
             مسح الكل
           </button>
         </div>
+        <button
+          onClick={() => setLibOpen((o) => !o)}
+          aria-expanded={libOpen}
+          className="flex items-center gap-2 px-3 py-1.5 text-xs font-bold border border-slate-500"
+        >
+          <Icon name="panel" /> {libOpen ? "اقفل القطع" : "افتح القطع"}
+        </button>
       </header>
 
       {/* ================= منطقة العمل الرئيسية ================= */}
@@ -2071,7 +2080,7 @@ export default function ZatounaCircuitStudio() {
           >
             {hoveredPinInfo ? (
               <div className="flex items-center gap-2 text-cyan-400 font-bold">
-                <span>🔌 {hoveredPinInfo.compName}:</span>
+                <span>{hoveredPinInfo.compName}:</span>
                 <span className="px-2 py-0.5 rounded bg-cyan-500/15 font-mono text-xs">
                   {hoveredPinInfo.pinLabel}
                 </span>
@@ -2079,11 +2088,11 @@ export default function ZatounaCircuitStudio() {
               </div>
             ) : (
               <>
-                <span>🖱️ اسحب القطع لتحريكها</span>
+                <span>اسحب القطع لتحريكها</span>
                 <span className="opacity-30">|</span>
-                <span>🔌 قف على أي مخرج لمعرفة اسمه الحقيقي ثم اضغط للتوصيل</span>
+                <span>قف على أي مخرج لمعرفة اسمه الحقيقي ثم اضغط للتوصيل</span>
                 <span className="opacity-30">|</span>
-                <span>✂️ اضغط على السلك لحذفه</span>
+                <span>اضغط على السلك لحذفه</span>
               </>
             )}
           </div>
@@ -2248,7 +2257,7 @@ export default function ZatounaCircuitStudio() {
                   onClick={() => setXrayOpen(false)}
                   className="text-xs opacity-60 hover:opacity-100 px-1.5"
                 >
-                  ✕
+                  <Icon name="close" size={14} />
                 </button>
               </div>
 
@@ -2286,7 +2295,7 @@ export default function ZatounaCircuitStudio() {
                       }`}
                     >
                       <label className="text-xs font-bold text-cyan-400 block mb-1.5">
-                        🎚️ محاكاة تغيير القيمة ({selectedComp.sliderValue}%)
+                        محاكاة تغيير القيمة ({selectedComp.sliderValue}%)
                       </label>
                       <input
                         type="range"
@@ -2310,7 +2319,7 @@ export default function ZatounaCircuitStudio() {
                     }`}
                   >
                     <div className="text-xs font-extrabold text-amber-400">
-                      🔌 المخارج والمداخل ({selectedSpec.pins.length}):
+                      المخارج والمداخل ({selectedSpec.pins.length}):
                     </div>
                     <div className="max-h-32 overflow-y-auto space-y-1 pl-1">
                       {selectedSpec.pins.map((p) => (
@@ -2329,7 +2338,7 @@ export default function ZatounaCircuitStudio() {
                         : "bg-cyan-50/70 border-cyan-200"
                     }`}
                   >
-                    <div className="text-xs font-extrabold text-cyan-400">⚡ {selectedSpec.xrayTitle}</div>
+                    <div className="text-xs font-extrabold text-cyan-400">{selectedSpec.xrayTitle}</div>
                     <p className="text-[11px] leading-relaxed opacity-85">{selectedSpec.xrayDescription}</p>
                   </div>
                 </>
@@ -2343,6 +2352,7 @@ export default function ZatounaCircuitStudio() {
           <SharedSvgDefs />
         </main>
 
+        {libOpen && (
         <aside
           className={`w-76 border-r flex flex-col shrink-0 z-20 shadow-sm ${
             darkWorkbench ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
@@ -2360,7 +2370,7 @@ export default function ZatounaCircuitStudio() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="🔍 ابحث (ميجا، كاميرا، بلوتوث، شاشة...)"
+              placeholder="ابحث (ميجا، كاميرا، بلوتوث، شاشة...)"
               className={`w-full px-3 py-1.5 rounded-xl text-xs border outline-none transition ${
                 darkWorkbench
                   ? "bg-slate-950 border-slate-700 focus:border-cyan-400"
@@ -2420,6 +2430,7 @@ export default function ZatounaCircuitStudio() {
             ))}
           </div>
         </aside>
+        )}
       </div>
       <Tools
         target={canvasRef}
