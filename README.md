@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+هذا المشروع فورك (Fork) من https://github.com/mostafamohmfathy-oss/zatouna-circuit-studio
 
-## Getting Started
+# Zatouna Circuit Studio
 
-First, run the development server:
+مختبر محاكاة دوائر إلكترونية في المتصفح، لوحدك أو مع صحابك.
+جرّبه: https://mohamed-mma.github.io/zatouna-circuit-studio/
+
+## المميزات
+
+- توصيل قطع (بطاريات، Arduino، ESP32، حساسات، محركات) ومحاكاة مبسطة للدائرة
+- تحذيرات القصر والتيار الزيادة والجهد الزيادة
+- تحديات تعليمية بتتصحح تلقائي
+- توليد كود أردوينو مبدئي من التوصيلات
+- حفظ تلقائي، تراجع، تصدير واستيراد، ولينك مشاركة
+- روم جماعي بشات ومكالمات
+- حفظ صورة أو PDF وحساب أسعار القطع
+
+## التشغيل
+
+محتاج Node.js 22.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+بعدها افتح http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## النشر
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+أي push على `main` بينشر الموقع على GitHub Pages تلقائي (`.github/workflows/deploy.yml`).
 
-## Learn More
+## ترتيب الكود (فولدر `app`)
 
-To learn more about Next.js, take a look at the following resources:
+| الملف | وظيفته |
+|---|---|
+| `page.tsx` | الواجهة الرئيسية ولوحة العمل |
+| `catalog.ts` | القطع وأطرافها |
+| `templates.ts` | التجارب الجاهزة |
+| `simulation.ts` | محرك المحاكاة |
+| `Graphics.tsx` | رسومات القطع |
+| `useProject.ts` | الحفظ والتراجع والمشاركة |
+| `challenges.ts` و `Learn.tsx` | التحديات ونافذة الكود |
+| `arduino.ts` | توليد كود أردوينو |
+| `Room.tsx` | الروم والمكالمات |
+| `Tools.tsx` | الأسعار وحفظ الصورة |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## ملاحظة
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+المحاكاة تعليمية ومبسطة، فراجع الداتاشيت قبل ما توصل قطع حقيقية.

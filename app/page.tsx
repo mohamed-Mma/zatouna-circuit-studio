@@ -8,6 +8,7 @@ import { COMPONENT_CATALOG, type CategoryType, type ComponentKind, type PlacedCo
 import { TEMPLATES, WIRE_COLORS, type CircuitTemplate } from "./templates";
 import { runCircuitSimulation } from "./simulation";
 import { ComponentGraphic, SharedSvgDefs } from "./Graphics";
+import Learn from "./Learn";
 import { useProject } from "./useProject";
 
 const makeId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -327,6 +328,17 @@ export default function ZatounaCircuitStudio() {
           {([["تراجع", undo], ["+", () => setZoom((z) => Math.min(1.6, z + 0.2))], ["−", () => setZoom((z) => Math.max(0.4, z - 0.2))], ["تصدير", exportFile], ["لينك", share]] as const).map(([label, run]) => (
             <button key={label} onClick={run} className="px-2.5 py-1.5 border border-slate-500">{label}</button>
           ))}
+          <Learn
+            components={components}
+            wires={wires}
+            onStart={(parts) => {
+              setComponents(parts);
+              setWires([]);
+              setSelectedCompId(null);
+              setPendingPin(null);
+              setIsSimRunning(true);
+            }}
+          />
           <label className="px-2.5 py-1.5 border border-slate-500 rounded-full cursor-pointer">
             استيراد
             <input type="file" accept=".json" hidden onChange={importFile} />
