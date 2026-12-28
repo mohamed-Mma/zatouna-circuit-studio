@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
-/* PCB workbench palette: soldermask green surfaces, copper accent */
+/* Bench instrument palette: graphite surfaces, multimeter yellow */
 @theme {
-  --color-slate-50: #f4f7f4;
-  --color-slate-100: #e9efea;
-  --color-slate-200: #d5dfd8;
-  --color-slate-300: #bccbc1;
-  --color-slate-400: #93a89c;
-  --color-slate-500: #667d70;
-  --color-slate-600: #486054;
-  --color-slate-700: #2c4a3d;
-  --color-slate-800: #1d372d;
-  --color-slate-900: #132820;
-  --color-slate-950: #0a1a14;
-  --color-cyan-400: #e3a466;
-  --color-cyan-500: #d18a47;
-  --color-cyan-600: #a9682f;
+  --color-slate-50: #fafaf7;
+  --color-slate-100: #f0f0eb;
+  --color-slate-200: #e0e0d9;
+  --color-slate-300: #c6c7c2;
+  --color-slate-400: #9b9da3;
+  --color-slate-500: #71747c;
+  --color-slate-600: #50535b;
+  --color-slate-700: #373a42;
+  --color-slate-800: #262830;
+  --color-slate-900: #1a1c22;
+  --color-slate-950: #101115;
+  --color-cyan-400: #ffd43b;
+  --color-cyan-500: #f5c211;
+  --color-cyan-600: #c69a00;
 }
 
 @theme inline {
@@ -27,4 +27,6 @@ body {
 }
 
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid #e3a466; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #ffd43b; outline-offset: 2px; }
+
+header button { border-radius: 999px; }

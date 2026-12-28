@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type Peer from "peerjs";
-import type { DataConnection } from "peerjs";
+import type { DataConnection, MediaConnection } from "peerjs";
 
 type Item = { id: string };
 type Patch = { up: Item[]; del: string[] };
@@ -13,7 +13,27 @@ type Msg =
   | { t: "snapshot"; project: Project }
   | { t: "patch"; c: Patch; w: Patch }
   | { t: "chat"; chat: Chat }
-  | { t: "members"; names: string[] };
+  | { t: "call"; on: boolean }
+  | { t: "members"; list: Member[] };
+
+type Member = { id: string; name: string; call: boolean };
+
+function Video({ stream, label, muted }: { stream: MediaStream; label: string; muted?: boolean }) {
+  return (
+    <figure className="relative">
+      <video
+        autoPlay
+        playsInline
+        muted={muted}
+        ref={(el) => {
+          if (el && el.srcObject !== stream) el.srcObject = stream;
+        }}
+        className="w-full aspect-video rounded-lg bg-slate-950 object-cover"
+      />
+      <figcaption className="absolute bottom-1 right-2 text-xs bg-slate-950/70 rounded px-1">{label}</figcaption>
+    </figure>
+  );
+}
 
 type Shadow = Map<string, string>;
 const toShadow = (list: Item[]): Shadow => new Map(list.map((i) => [i.id, JSON.stringify(i)]));
@@ -57,7 +77,11 @@ export default function Room<C extends Item, W extends Item>({
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [members, setMembers] = useState<string[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [local, setLocal] = useState<MediaStream | null>(null);
+  const [remote, setRemote] = useState<Record<string, MediaStream>>({});
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
   const [chat, setChat] = useState<Chat[]>([]);
   const [draft, setDraft] = useState("");
   const [unread, setUnread] = useState(0);
@@ -65,6 +89,9 @@ export default function Room<C extends Item, W extends Item>({
   const peer = useRef<Peer | null>(null);
   const conns = useRef(new Map<DataConnection, string>());
   const isHost = useRef(false);
+  const inCall = useRef(new Set<string>());
+  const calls = useRef(new Map<string, MediaConnection>());
+  const stream = useRef<MediaStream | null>(null);
   const ready = useRef(false);
   const shadow = useRef<{ c: Shadow; w: Shadow }>({ c: new Map(), w: new Map() });
   const latest = useRef({ components, wires, draggingId, open, name });
@@ -90,13 +117,92 @@ export default function Room<C extends Item, W extends Item>({
     end.current?.scrollIntoView({ block: "nearest" });
   }, [chat, open]);
 
-  useEffect(() => () => peer.current?.destroy(), []);
+  useEffect(
+    () => () => {
+      stream.current?.getTracks().forEach((t) => t.stop());
+      peer.current?.destroy();
+    },
+    []
+  );
+
+  const track = (call: MediaConnection) => {
+    calls.current.set(call.peer, call);
+    call.on("stream", (s) => setRemote((r) => ({ ...r, [call.peer]: s })));
+    call.on("close", () => {
+      calls.current.delete(call.peer);
+      setRemote((r) => {
+        const next = { ...r };
+        delete next[call.peer];
+        return next;
+      });
+    });
+  };
+
+  // One call per pair: the smaller peer id dials
+  useEffect(() => {
+    const p = peer.current;
+    calls.current.forEach((call, id) => {
+      if (!members.some((m) => m.id === id && m.call)) call.close();
+    });
+    if (!p || !local) return;
+    members.forEach((m) => {
+      if (m.call && p.id < m.id && !calls.current.has(m.id)) track(p.call(m.id, local));
+    });
+  }, [members, local]);
+
+  const stopMedia = () => {
+    calls.current.forEach((c) => c.close());
+    calls.current.clear();
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    setLocal(null);
+    setRemote({});
+  };
+
+  const announce = (on: boolean) => {
+    if (isHost.current) {
+      if (on) inCall.current.add(peer.current!.id);
+      else inCall.current.delete(peer.current!.id);
+      shareMembers();
+    } else broadcast({ t: "call", on });
+  };
+
+  const joinCall = async (video: boolean) => {
+    const p = peer.current;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      if (peer.current !== p || stream.current) return s.getTracks().forEach((t) => t.stop());
+      stream.current = s;
+      setMicOn(true);
+      setCamOn(video);
+      setError("");
+      setLocal(s);
+      announce(true);
+    } catch {
+      setError("مقدرناش نفتح المايك أو الكاميرا. اسمح بيهم من المتصفح.");
+    }
+  };
+
+  const endCall = () => {
+    stopMedia();
+    announce(false);
+  };
+
+  const toggle = (kind: "audio" | "video") => {
+    const on = kind === "audio" ? !micOn : !camOn;
+    stream.current?.getTracks().forEach((t) => {
+      if (t.kind === kind) t.enabled = on;
+    });
+    (kind === "audio" ? setMicOn : setCamOn)(on);
+  };
 
   const leave = (message = "") => {
     ready.current = false;
     const p = peer.current;
     peer.current = null;
     conns.current.clear();
+    inCall.current.clear();
+    stopMedia();
     p?.destroy();
     setStatus("off");
     setMembers([]);
@@ -109,9 +215,13 @@ export default function Room<C extends Item, W extends Item>({
   };
 
   const shareMembers = () => {
-    const names = [latest.current.name, ...conns.current.values()];
-    setMembers(names);
-    broadcast({ t: "members", names });
+    const entry = (id: string, name: string) => ({ id, name, call: inCall.current.has(id) });
+    const list = [
+      entry(peer.current!.id, latest.current.name),
+      ...[...conns.current].map(([c, n]) => entry(c.peer, n)),
+    ];
+    setMembers(list);
+    broadcast({ t: "members", list });
   };
 
   const receive = (msg: Msg, from: DataConnection) => {
@@ -143,7 +253,11 @@ export default function Room<C extends Item, W extends Item>({
       if (isHost.current) broadcast({ t: "chat", chat: m });
       addChat(m);
     } else if (msg.t === "members" && !isHost.current) {
-      setMembers(msg.names);
+      setMembers(msg.list);
+    } else if (msg.t === "call" && isHost.current) {
+      if (msg.on) inCall.current.add(from.peer);
+      else inCall.current.delete(from.peer);
+      shareMembers();
     }
   };
 
@@ -167,12 +281,20 @@ export default function Room<C extends Item, W extends Item>({
         if (peer.current !== p) return;
         if (!host) return leave("صاحب الروم قفلها أو الاتصال اتقطع.");
         conns.current.delete(conn);
+        inCall.current.delete(conn.peer);
         shareMembers();
       });
     };
 
+    p.on("call", (call) => {
+      call.answer(stream.current ?? undefined);
+      track(call);
+    });
+
     p.on("error", (e) => {
       if (peer.current !== p) return;
+      // A failed dial to one member must not close the room
+      if (e.type === "peer-unavailable" && ready.current) return;
       leave(
         e.type === "peer-unavailable"
           ? "مفيش روم بالكود ده."
@@ -188,7 +310,7 @@ export default function Room<C extends Item, W extends Item>({
           w: toShadow(latest.current.wires),
         };
         ready.current = true;
-        setMembers([latest.current.name]);
+        setMembers([{ id: p.id, name: latest.current.name, call: false }]);
         setStatus("on");
       } else {
         const conn = p.connect(PREFIX + roomCode, { reliable: true });
@@ -231,7 +353,7 @@ export default function Room<C extends Item, W extends Item>({
       {open && (
         <section
           onKeyDown={(e) => e.stopPropagation()}
-          className="fixed bottom-20 left-4 z-50 w-80 max-w-[calc(100vw-2rem)] max-h-[70vh] flex flex-col gap-3 rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 p-4 shadow-2xl select-text"
+          className="fixed top-4 bottom-20 left-4 z-50 w-96 max-w-[calc(100vw-2rem)] overflow-y-auto flex flex-col gap-3 rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 p-4 shadow-2xl select-text"
         >
           {status !== "on" ? (
             <>
@@ -257,7 +379,30 @@ export default function Room<C extends Item, W extends Item>({
                 </button>
                 <button className="text-rose-400" onClick={() => leave()}>اخرج</button>
               </div>
-              <p className="text-xs text-slate-400">{members.join("، ")}</p>
+              <p className="text-xs text-slate-400">{members.map((m) => m.name).join("، ")}</p>
+              {local ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Video stream={local} label="أنت" muted />
+                    {Object.entries(remote).map(([id, s]) => (
+                      <Video key={id} stream={s} label={members.find((m) => m.id === id)?.name ?? ""} />
+                    ))}
+                  </div>
+                  <div className="flex gap-3 text-xs">
+                    <button className="underline" onClick={() => toggle("audio")}>{micOn ? "اقفل المايك" : "افتح المايك"}</button>
+                    {local.getVideoTracks().length > 0 && (
+                      <button className="underline" onClick={() => toggle("video")}>{camOn ? "اقفل الكاميرا" : "افتح الكاميرا"}</button>
+                    )}
+                    <button className="text-rose-400" onClick={endCall}>إنهاء المكالمة</button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex gap-2">
+                  <button className={primary} onClick={() => joinCall(false)}>مكالمة صوت</button>
+                  <button className={primary} onClick={() => joinCall(true)}>مكالمة فيديو</button>
+                </div>
+              )}
+              {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
               <div className="flex-1 min-h-32 overflow-y-auto space-y-1 text-sm">
                 {chat.length === 0 && <p className="text-slate-500 text-xs">ابعت أول رسالة.</p>}
                 {chat.map((m, i) => (

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import Room from "./Room";
+import Tools from "./Tools";
 
 // ==========================================
 // 1. أنواع البيانات الهندسية (TypeScript Types)
@@ -1889,7 +1890,6 @@ export default function ZatounaCircuitStudio() {
       }`}
       dir="rtl"
     >
-      <SharedSvgDefs />
 
       {/* ================= الشريط العلوي ================= */}
       <header
@@ -2055,10 +2055,10 @@ export default function ZatounaCircuitStudio() {
           }}
           className="flex-1 relative overflow-hidden touch-none"
           style={{
-            backgroundColor: darkWorkbench ? "#0c1f19" : "#eef3ef",
+            backgroundColor: darkWorkbench ? "#111216" : "#f6f5f0",
             backgroundImage: darkWorkbench
-              ? "radial-gradient(rgba(214, 150, 90, 0.22) 1px, transparent 1px)"
-              : "radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px)",
+              ? "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)"
+              : "linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px)",
             backgroundSize: "20px 20px",
           }}
         >
@@ -2340,6 +2340,7 @@ export default function ZatounaCircuitStudio() {
               )}
             </div>
           )}
+          <SharedSvgDefs />
         </main>
 
         <aside
@@ -2420,6 +2421,10 @@ export default function ZatounaCircuitStudio() {
           </div>
         </aside>
       </div>
+      <Tools
+        target={canvasRef}
+        parts={components.map((c) => ({ kind: c.kind, name: COMPONENT_CATALOG[c.kind].nameAr }))}
+      />
       <Room
         components={components}
         wires={wires}

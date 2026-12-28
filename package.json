@@ -12,7 +12,9 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "peerjs": "^1.5.5"
+    "peerjs": "^1.5.5",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.0.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
