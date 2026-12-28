@@ -102,6 +102,7 @@ export default function Room<C extends Item, W extends Item>({
   const ready = useRef(false);
   const shadow = useRef<{ c: Shadow; w: Shadow }>({ c: new Map(), w: new Map() });
   const latest = useRef({ components, wires, draggingId, open, name });
+  const roster = useRef<Member[]>([]);
   const end = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -211,6 +212,7 @@ export default function Room<C extends Item, W extends Item>({
     peer.current = null;
     conns.current.clear();
     inCall.current.clear();
+    roster.current = [];
     stopMedia();
     p?.destroy();
     setStatus("off");
@@ -229,6 +231,7 @@ export default function Room<C extends Item, W extends Item>({
       entry(peer.current!.id, latest.current.name),
       ...[...conns.current].map(([c, n]) => entry(c.peer, n)),
     ];
+    roster.current = list;
     setMembers(list);
     broadcast({ t: "members", list });
   };
@@ -262,6 +265,7 @@ export default function Room<C extends Item, W extends Item>({
       if (isHost.current) broadcast({ t: "chat", chat: m });
       addChat(m);
     } else if (msg.t === "members" && !isHost.current) {
+      roster.current = msg.list;
       setMembers(msg.list);
     } else if (msg.t === "call" && isHost.current) {
       if (msg.on) inCall.current.add(from.peer);
@@ -296,6 +300,7 @@ export default function Room<C extends Item, W extends Item>({
     };
 
     p.on("call", (call) => {
+      if (!roster.current.some((m) => m.id === call.peer)) return call.close();
       call.answer(stream.current ?? undefined);
       track(call);
     });
@@ -353,7 +358,7 @@ export default function Room<C extends Item, W extends Item>({
           setOpen((o) => !o);
           setUnread(0);
         }}
-        className="fixed bottom-4 left-4 z-50 rounded-full bg-cyan-500 text-slate-950 font-bold px-5 py-3 text-sm shadow-xl"
+        className="fixed bottom-4 right-44 z-50 rounded-full bg-cyan-500 text-slate-950 font-bold px-5 py-3 text-sm shadow-xl"
       >
         {status === "on" ? `الروم ${code} (${members.length})` : "اشتغلوا مع بعض"}
         {unread > 0 && !open ? ` · ${unread} جديد` : ""}
@@ -458,6 +463,7 @@ export default function Room<C extends Item, W extends Item>({
             />
           </div>
           <div className={`flex justify-center ${mini ? "gap-2 p-2" : "gap-4 p-5"}`}>
+            {/* eslint-disable-next-line react-hooks/refs */}
             {[
               { label: mini ? "تكبير" : "تصغير", icon: mini ? ("expand" as const) : ("minimize" as const), run: () => setMini(!mini), show: true },
               { label: "المايك", icon: micOn ? ("mic" as const) : ("micOff" as const), run: () => toggle("audio"), show: !mini },

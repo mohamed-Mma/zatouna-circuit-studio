@@ -30,3 +30,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid #ffd43b; outline-offset: 2px; }
 
 header button { border-radius: 999px; }
+
+.pin::after { content: ""; position: absolute; inset: -7px; }
+@media (max-width: 767px) {
+  [data-lib] { position: absolute; inset: auto 0 0 0; width: 100% !important; height: 55%; z-index: 40; }
+}
