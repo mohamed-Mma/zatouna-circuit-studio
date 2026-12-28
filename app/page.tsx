@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import Room from "./Room";
 
 // ==========================================
 // 1. أنواع البيانات الهندسية (TypeScript Types)
@@ -1741,7 +1742,7 @@ export default function ZatounaCircuitStudio() {
   const [wires, setWires] = useState<Wire[]>(TEMPLATES[0].wires);
   const [isSimRunning, setIsSimRunning] = useState<boolean>(true);
   const [selectedCompId, setSelectedCompId] = useState<string | null>("r_ard");
-  const [xrayOpen, setXrayOpen] = useState<boolean>(true);
+  const [xrayOpen, setXrayOpen] = useState<boolean>(false);
   const [darkWorkbench, setDarkWorkbench] = useState<boolean>(true);
   const [activeWireColor, setActiveWireColor] = useState<string>("#ef4444");
 
@@ -1797,7 +1798,7 @@ export default function ZatounaCircuitStudio() {
   };
 
   const addComponent = (kind: ComponentKind) => {
-    const newId = `comp_${Date.now()}`;
+    const newId = `comp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const newComp: PlacedComponent = {
       id: newId,
       kind,
@@ -1832,7 +1833,7 @@ export default function ZatounaCircuitStudio() {
     } else {
       if (pendingPin.compId !== compId || pendingPin.pinId !== pinId) {
         const newWire: Wire = {
-          id: `wire_${Date.now()}`,
+          id: `wire_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           fromCompId: pendingPin.compId,
           fromPinId: pendingPin.pinId,
           toCompId: compId,
@@ -1892,7 +1893,7 @@ export default function ZatounaCircuitStudio() {
 
       {/* ================= الشريط العلوي ================= */}
       <header
-        className={`h-14 border-b px-4 flex items-center justify-between shrink-0 z-30 shadow-sm ${
+        className={`min-h-14 py-2 gap-2 flex-wrap border-b px-4 flex items-center justify-between shrink-0 z-30 shadow-sm ${
           darkWorkbench ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
         }`}
       >
@@ -1916,7 +1917,7 @@ export default function ZatounaCircuitStudio() {
           </div>
         </div>
 
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border ${
               darkWorkbench ? "bg-slate-950 border-slate-800" : "bg-slate-50 border-slate-200"
@@ -1941,7 +1942,7 @@ export default function ZatounaCircuitStudio() {
               onClick={() => deleteComponent(selectedComp.id)}
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 transition"
             >
-              🗑️ حذف المحدد
+              حذف المحدد
             </button>
           )}
 
@@ -1954,7 +1955,7 @@ export default function ZatounaCircuitStudio() {
                   : "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100"
               }`}
             >
-              <span>📚 تجارب جاهزة</span>
+              <span>تجارب جاهزة</span>
               <span>▾</span>
             </button>
 
@@ -2011,7 +2012,7 @@ export default function ZatounaCircuitStudio() {
                 : "bg-slate-100 border-slate-300 text-slate-700"
             }`}
           >
-            🔬 فاحص AI X-Ray
+            فاحص القطعة
           </button>
 
           <button
@@ -2046,15 +2047,17 @@ export default function ZatounaCircuitStudio() {
           ref={canvasRef}
           onPointerMove={handlePointerMove}
           onPointerUp={() => setDraggingId(null)}
+          onPointerLeave={() => setDraggingId(null)}
+          onPointerCancel={() => setDraggingId(null)}
           onClick={() => {
             if (pendingPin) setPendingPin(null);
             if (showTemplatesMenu) setShowTemplatesMenu(false);
           }}
-          className="flex-1 relative overflow-hidden"
+          className="flex-1 relative overflow-hidden touch-none"
           style={{
-            backgroundColor: darkWorkbench ? "#060b16" : "#f1f5f9",
+            backgroundColor: darkWorkbench ? "#0c1f19" : "#eef3ef",
             backgroundImage: darkWorkbench
-              ? "radial-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px)"
+              ? "radial-gradient(rgba(214, 150, 90, 0.22) 1px, transparent 1px)"
               : "radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px)",
             backgroundSize: "20px 20px",
           }}
@@ -2086,7 +2089,7 @@ export default function ZatounaCircuitStudio() {
           </div>
 
           {pendingPin && (
-            <div className="absolute top-14 right-3 z-20 bg-amber-500 text-slate-950 px-3.5 py-1 rounded-xl text-xs font-extrabold shadow-lg animate-pulse">
+            <div className="absolute top-14 right-3 z-20 bg-amber-500 text-slate-950 px-3.5 py-1 rounded-xl text-xs font-extrabold shadow-lg">
               اختر المخرج الثاني لتوصيل السلك (أو اضغط Esc للإلغاء)
             </div>
           )}
@@ -2239,7 +2242,7 @@ export default function ZatounaCircuitStudio() {
             >
               <div className="flex items-center justify-between border-b border-slate-700/40 pb-2">
                 <span className="text-xs font-extrabold text-cyan-400 flex items-center gap-1.5">
-                  <span>🔬 فاحص AI X-Ray ودليل الأطراف</span>
+                  <span>دليل أطراف القطعة</span>
                 </span>
                 <button
                   onClick={() => setXrayOpen(false)}
@@ -2417,6 +2420,17 @@ export default function ZatounaCircuitStudio() {
           </div>
         </aside>
       </div>
+      <Room
+        components={components}
+        wires={wires}
+        setComponents={setComponents}
+        setWires={setWires}
+        draggingId={draggingId}
+        isValid={(c) => {
+          const p = c as PlacedComponent;
+          return !!p && Object.hasOwn(COMPONENT_CATALOG, p.kind) && Number.isFinite(p.x) && Number.isFinite(p.y);
+        }}
+      />
     </div>
   );
 }
