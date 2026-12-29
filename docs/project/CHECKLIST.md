@@ -1,0 +1,526 @@
+Zatouna Circuit Studio 2.0 — Master Development Checklist
+01. Circuit Engine 2.0 — محرك المحاكاة
+- [x] إعادة بناء محرك المحاكاة ليعتمد على تحليل كهربائي حقيقي. — app/engine/dc.ts — MNA solver; tests/engine/dc.test.ts
+- [x] دعم Kirchhoff's Current Law (KCL). — KCL enforced at every node; test "satisfies KCL at the middle node"
+- [x] دعم Kirchhoff's Voltage Law (KVL). — test "satisfies KVL around the loop"
+- [x] دعم Ohm's Law. — V=I·R stamps; series test
+- [x] دعم تحليل المقاومات المتصلة على التوالي. — tests: series loop, equivalentResistance series
+- [x] دعم تحليل المقاومات المتصلة على التوازي. — tests: parallel resistors (500Ω), equivalentResistance parallel
+- [x] دعم الدوائر المركبة. — test: compound divider + compound network equivalent resistance
+- [x] حساب الجهد لكل نقطة. — DcAnalysis.nodeVoltages / nodes[]
+- [x] حساب التيار في كل فرع. — DcAnalysis.branches[].current
+- [x] حساب المقاومة المكافئة. — equivalentResistance() + 5 tests
+- [x] حساب القدرة الكهربائية لكل مكون. — DcAnalysis.componentPower / branches[].power
+- [x] حساب استهلاك الطاقة. — componentPower series + energyFromPower(), test "integrates power over time"
+- [x] دعم مصادر الجهد المتعددة. — test: two sources in series
+- [x] دعم مصادر التيار. — test: current source into 1k → 1V
+- [x] دعم Ground Reference. — per-island ground selection, netlist.ts
+- [x] اكتشاف الدوائر غير القابلة للحل. — failure: no-ground / singular, tested
+- [x] دعم المحاكاة الزمنية. — app/engine/transient.ts — backward-Euler stepping; tests RC/RL/RLC
+- [x] إضافة Simulation Timeline. — app/components/panels/TimeLab.tsx — scrubber + t readout
+- [x] إضافة Simulation Speed Control. — TimeLab speeds 0.25×–10×
+- [x] دعم Pause / Resume / Restart. — TimeLab play/pause/restart buttons
+- [x] إضافة نظام اختبارات تلقائية للمحرك. — npm test — 22 tests
+02. Electrical Pin System — نظام الأطراف الكهربائية
+- [x] فصل أنواع الأطراف الكهربائية. — app/engine/pins.ts — PinDomain/PinDirection/PinCapability
+- [x] Digital Input. — pins.ts + tests (ultrasonic trig, hc05 rxd)
+- [x] Digital Output. — pins.ts (echo out, Arduino d-pins)
+- [x] Analog Input. — pins.ts (a0-a5, esp32 d34) + tests
+- [x] Analog Output. — analogOutputPins() lists every pin that can drive an analog output, marks the ESP32 DAC pins (GPIO25/26) and treats PWM pins as the analog stand-in; shown in the part details
+- [x] PWM Output. — pins.ts (d9/d10/d11) + tests
+- [x] Power Pin. — pins.ts (v5/v33/vin/v12) + tests
+- [x] Ground Pin. — pins.ts ground domain + tests
+- [x] Communication Pins. — pins.ts protocol field
+- [x] I2C Pins. — pins.ts i2c_sda/i2c_scl + swap test
+- [x] SPI Pins. — spiPins() resolves MOSI/MISO/SCK/CS per board (Uno & Nano D11/D12/D13/D10, Mega D51/D50/D52/D53, ESP32 D23/D19/D18/D5, ESP8266 D7/D6/D5/D8, Pico GP19/GP16/GP18/GP17); 4 tests
+- [x] UART Pins. — pins.ts uart_tx/uart_rx + swap test
+- [x] تحديد Voltage Range لكل طرف. — PinCapability.vMin/vMax + tests
+- [x] تحديد Current Limit. — PinCapability.iMaxMa + tests
+- [x] التحقق من توافق الأطراف. — checkConnection() + 9 tests
+- [x] اكتشاف التوصيلات غير المتوافقة. — analyzeConnections() + project-level tests
+- [x] عرض معلومات كل Pin عند تحديده. — pin info panel in page.tsx (describePin) — domain, range, current limit
+03. Dynamic Simulation — المحاكاة الديناميكية
+- [x] دعم Capacitors. — transient companion model + RC tests
+- [x] محاكاة شحن المكثفات. — test "charges a capacitor towards the supply"
+- [x] محاكاة تفريغ المكثفات. — test "discharges a capacitor through the resistor"
+- [x] دعم Inductors. — transient companion model + RL test
+- [x] محاكاة سلوك الملفات. — test "ramps the inductor current with L/R"
+- [x] دعم RC Circuits. — tests/engine/transient.test.ts RC suite
+- [x] دعم RL Circuits. — tests/engine/transient.test.ts RL suite
+- [x] دعم RLC Circuits. — test "rings on an underdamped series RLC"
+- [x] محاكاة PWM. — signals.ts pulse/square + TimeLab source frequency
+- [x] محاكاة Digital Signals. — signals.ts toLogicLevels, square/pulse tests
+- [x] محاكاة Analog Signals. — signals.ts sine/triangle, analogRead tests
+- [x] محاكاة تغير الجهد بمرور الزمن. — TransientSample.voltages per step
+- [x] محاكاة تغير التيار بمرور الزمن. — TransientSample.currents per step
+- [x] دعم Frequency. — Waveform.frequency + measureFrequency(), test at 1kHz
+- [x] دعم Duty Cycle. — duty, pwmAverage, dutyForAverage, measuredDuty + tests
+- [x] دعم Phase. — Waveform.phase applied to sine/square
+- [x] إضافة Time-Based Graphs. — app/components/panels/TimeLab.tsx — SVG voltage graph with two probes and time cursor
+04. Circuit Debugger 2.0 — اكتشاف الأخطاء
+- [x] اكتشاف Short Circuit. — debug.ts short-circuit + test
+- [x] اكتشاف Open Circuit. — debug.ts open-circuit (island without a source) + test
+- [x] اكتشاف Reverse Polarity. — debug.ts polarity check + test
+- [x] اكتشاف Overvoltage. — debug.ts vMax check + test (12V on a 5V module)
+- [x] اكتشاف Overcurrent. — debug.ts iMax check + test (LED without resistor)
+- [x] اكتشاف Overpower. — debug.ts pMax check + test (220Ω at 9V)
+- [x] اكتشاف Floating Pins. — debug.ts floating-pin rule
+- [x] اكتشاف Missing Ground. — debug.ts missing-ground for floating islands
+- [x] اكتشاف Pin Conflicts. — debug.ts pin-conflict from pins.ts + test
+- [x] اكتشاف المكونات غير المتوافقة. — debug.ts incompatible-component + test
+- [x] اكتشاف التوصيلات غير المكتملة. — debug.ts incomplete-connection + test
+- [x] تحديد مكان الخطأ على Canvas. — Fault.location + highlight marker in page.tsx
+- [x] عرض مستوى خطورة الخطأ. — Severity + colored rows + counts
+- [x] إضافة Error Details. — Fault.detail with part names and measured values
+- [x] إضافة Warning System. — severity warning + summarize()
+- [x] إضافة Suggestions لحل الأخطاء. — Fault.suggestion shown under every fault
+- [x] إنشاء سجل للأخطاء أثناء المحاكاة. — FaultLog class (dedupe + timestamps) + test
+05. Virtual Instruments — أجهزة القياس
+- [x] إضافة Digital Multimeter. — instruments.ts multimeter + test
+- [x] إضافة Voltmeter. — measureVoltage + test
+- [x] إضافة Ammeter. — measureCurrent + test
+- [x] إضافة Ohmmeter. — measureResistance (sources off) + test
+- [x] إضافة Continuity Tester. — continuity() + test
+- [x] إضافة Oscilloscope. — oscilloscope() trace/Vpp/RMS + test
+- [x] إضافة Logic Analyzer. — logicAnalyzer() levels/transitions/duty + test
+- [x] إضافة Frequency Counter. — frequencyCounter() + test
+- [x] دعم المجسات الافتراضية. — Probe type + DiagPanel probe pickers
+- [x] دعم اختيار نقاط القياس. — two probe selectors over every pin
+- [x] دعم تغيير وضع القياس. — instrument selector (8 instruments)
+- [x] عرض النتائج لحظيًا. — readout recomputes on probe/instrument change
+- [x] عرض وحدات القياس. — formatMeasurement auto-ranging (mV/V/mA/A/kΩ/MΩ/kHz)
+- [x] دعم AC / DC حيثما يدعمه نموذج المحاكاة. — ac flag + oscilloscope RMS/Vpp
+- [x] إضافة سجل للقياسات. — MeasurementLog + log list in DiagPanel
+06. Component Library 2.0 — مكتبة المكونات
+Controllers
+- [x] Arduino Uno. — catalog arduino_uno + model + tests
+- [x] Arduino Nano. — catalog spec with 24 pins (A0-A7, D2-D13, 5V/3V3/GND/VIN), 5V+3.3V rail model, 45×18×8 mm
+- [x] Arduino Mega. — catalog arduino_mega + model
+- [x] ESP32. — catalog esp32 + 3.3V pin capabilities
+- [x] ESP32-CAM. — catalog esp32_cam + model
+- [x] ESP8266. — NodeMCU spec, 13 pins, 3V3 rail + VIN regulator load, 49×25.5×8 mm
+- [x] Raspberry Pi Pico. — RP2040 spec, GP0-GP28 + 3V3/GND/VSYS, 3V3 rail model, 51×21×5 mm
+Sensors
+- [x] DHT11. — catalog dht11 + model
+- [x] DHT22. — 3-pin spec, 1.5 mA load, 3.3-6 V window, 15.1×25×7.7 mm
+- [x] HC-SR04. — catalog ultrasonic + model
+- [x] PIR Sensor. — catalog pir + model + test
+- [x] IR Sensor. — VCC/GND/OUT with a 100k pull-down on OUT, 32×14×10 mm
+- [x] LDR. — catalog ldr + model
+- [x] MQ-2. — heater load 150 mA plus a 20k sensor divider on AOUT, 32×22×15 mm
+- [x] Soil Moisture. — probe load plus a 10k divider on AOUT, 20×60×8 mm
+- [x] MPU6050. — catalog mpu6050 + I2C pins + test
+- [x] RFID RC522. — 7-pin SPI header (SDA/SCK/MOSI/MISO/IRQ), 26 mA at 3.3 V, 40×40×6 mm
+- [x] BMP280. — I2C 4-pin spec, 1 mA at 3.3 V, 15×12×3 mm
+Displays
+- [x] LCD 16x2. — catalog lcd_16x2 + model + test
+- [x] LCD 20x4. — lcd_20x4 part: I2C 4-pin spec, 30 mA at 5 V, 98×60×12 mm, art shows live text
+- [x] OLED 0.96. — catalog oled_096 + model + regulator test
+- [x] TFT Display. — catalog tft_face + model
+- [x] Seven Segment. — catalog seven_segment + model
+- [x] Dot Matrix. — dot_matrix part: MAX7219 5-pin SPI spec, 160 mA, 32×32×8 mm, art lights a pattern
+Electronic Components
+- [x] Capacitors. — catalog capacitor + transient companion + RC test
+- [x] Inductors. — catalog inductor + transient companion + RL test
+- [x] Diodes. — catalog diode + diode model + forward/reverse test
+- [x] Zener Diodes. — catalog zener_diode + model
+- [x] Transistors. — catalog transistor_npn + BE junction/CE model
+- [x] MOSFET. — gate/source/drain with a 10 MΩ gate leak and a 1 MΩ off-channel, 60 V / 10 A ratings
+- [x] Op-Amps. — catalog opamp + model
+- [x] Potentiometers. — catalog potentiometer + two-resistor model
+- [x] Resistor Arrays. — resistor_array part: four 10k resistors between p1-p2 … p7-p8 in one DIP-8 body
+- [x] Voltage Regulators. — catalog voltage_regulator + 5V output test
+- [x] IC Components. — ic_generic part: DIP-8 with eight pins and a 5 mA load between dip8 and dip4
+Outputs
+- [x] RGB LED. — catalog rgb_led + three-diode model
+- [x] NeoPixel LED. — catalog neopixel + model + test
+- [x] Stepper Motor. — stepper_motor part: 28BYJ-48, four 50Ω coils from COM, 28×28×20 mm
+- [x] Servo Motor. — catalog servo_motor + model
+- [x] DC Motor. — catalog dc_motor + model
+- [x] Buzzer. — catalog buzzer + model
+- [x] Relay. — catalog relay_5v + model
+- [x] Fan. — catalog fan + model + test
+- [x] Speakers. — speaker part: 8Ω coil between its two pins, 40 mm driver art
+Library Improvements
+- [x] صور SVG احترافية للمكونات. — bespoke SVG art for all 53 parts (53/53), each drawn at its catalog footprint size and checked in headless renders of the static export
+- [x] Pinout لكل مكون. — every catalog part defines its pins with labels and positions
+- [x] Electrical Specifications. — xraySpecs + vMax/iMax/pMax ratings per model
+- [x] Component Models. — app/engine/models.ts registry
+- [x] Component Search. — library search box
+- [x] Component Categories. — category chips (power/mcu/output/control/sensor)
+- [x] Component Filters. — category filter + favourites filter
+- [x] Component Favorites. — ★ favourites persisted in localStorage
+- [x] Custom Components. — app/components/features/CustomParts.tsx + engine/customParts.ts: build a part with its own pins, saved in localStorage, registered into the catalog at startup, given a generic load model so it simulates, renders in 3D and appears on the PCB; 6 tests
+- [x] Datasheet Links. — datasheetFor() renders a link in the part details panel — the manufacturer PDF when known, otherwise a clearly labelled datasheet search
+- [x] Component Compatibility Database. — app/engine/pins.ts compatibility rules
+07. Breadboard 2.0 — لوحة التجارب
+- [x] تطوير تصميم Breadboard. — app/components/panels/BreadboardPanel.tsx — hole-accurate board view (400/830 point) with rails, placements and jumpers
+- [x] دعم Breadboard 400 Points. — app/engine/breadboard.ts + 400-hole test
+-
+[ ] دعم Breadboard 830 Points.
+- [x] محاكاة الاتصال الداخلي للصفوف. — areConnected() column groups + tests
+- [x] دعم Power Rails. — railHoles() plus rails + tests
+- [x] دعم Ground Rails. — minus rails + tests
+- [x] دعم Center Gap. — e/f split + test
+- [x] تركيب المكونات داخل الثقوب. — «ثبّت القطعة المحددة» snaps each pin to the nearest free hole; 5 tests on autoPlace/freeHoles
+- [x] دعم Jumper Wires. — pick two holes and «وصلة بين الفتحتين» adds a jumper that joins the two columns in the netlist
+- [x] تحديد الثقوب المتصلة كهربائيًا. — connectedGroup()
+- [x] تمييز نقاط الطاقة. — power rails drawn red (plus) and blue (minus) on both sides, from powerRailHoles()
+- [x] اكتشاف التوصيلات الخاطئة. — findShortedRows() + test
+- [x] ربط Breadboard بمحرك المحاكاة. — buildNetlist(components, wires, boards) unions pins in the same hole group, so plugged parts are electrically joined with no wire; 3 netlist tests
+- [x] دعم أكثر من Breadboard في المشروع. — each breadboard component carries its own BoardWiring; a test proves two boards keep their groups separate
+08. Canvas Editor 2.0 — محرر التصميم
+- [x] Multi-select. — shift-click multi selection in page.tsx
+- [x] Group. — «تجميع» / Ctrl+G assigns a shared groupId (engine groupSelection)
+- [x] Ungroup. — «فك التجميع» / Ctrl+Shift+G clears it (engine ungroup)
+- [x] Copy. — Ctrl+C via copySelection
+- [x] Paste. — Ctrl+V via pasteClipboard
+- [x] Duplicate. — Ctrl+D duplicateSelected
+- [x] Rotate 90°. — «تدوير 90°» / R rotates in place and pins follow through pinWorldPosition()
+- [x] Flip Horizontal. — «قلب أفقي» / H mirrors the part and its pin geometry
+- [x] Flip Vertical. — «قلب رأسي» / V mirrors vertically, same pin handling
+- [x] Align Left. — align toolbar (left)
+- [x] Align Right. — align toolbar (right)
+- [x] Align Center. — align toolbar (centerX)
+- [x] Align Top. — align toolbar (top)
+- [x] Align Bottom. — align toolbar (bottom)
+- [x] Distribute Horizontally. — distribute toolbar (x) + test
+- [x] Distribute Vertically. — distribute toolbar (y) + test
+- [x] Smart Guides. — smartGuides() runs while dragging and draws alignment lines at edges and centres
+- [x] Smart Wire Routing. — routeWire() picks the orthogonal path that crosses the fewest part outlines; 3 tests
+- [x] Auto Layout. — «ترتيب تلقائي» reflows the project in a 4-column grid (engine autoLayout)
+- [x] Mini Map. — overview map bottom-left with the whole board and the selection highlighted
+- [x] Improved Zoom. — Ctrl/Alt + wheel zooms 0.4×–2× around the canvas, plus the +/− buttons
+- [x] Improved Pan. — the canvas scrolls, and middle-drag or Alt+drag pans it
+- [x] Custom Grid Size. — grid input 5–50 px feeds the drag snap
+- [x] Layers Management. — «للأمام» / «للخلف» reorder the component list (engine reorderComponents)
+- [x] Lock Components. — «قفل» / L marks parts locked: they cannot be dragged and show a not-allowed cursor
+- [x] Hide Components. — «إخفاء» hides the selection from the canvas, wires, minimap and the 3D/PCB views
+- [x] Keyboard Shortcuts. — Ctrl+A/C/V/D, Delete, Escape
+- [x] Undo. — useProject history undo
+- [x] Redo. — history redo + إعادة button
+09. Arduino IDE 2.0 — محرر الأكواد
+- [x] دمج Monaco Editor. — @monaco-editor/react in app/components/features/ArduinoIDE.tsx (dynamic, client only)
+- [x] Syntax Highlighting. — Monaco cpp language + dark/light themes
+- [x] Auto Completion. — completion provider with 21 Arduino keywords
+- [x] Code Formatting. — formatSketch() + تنسيق button + 2 tests
+- [x] Multiple Tabs. — file tabs in the IDE header
+- [x] Multiple Files. — add/switch sketch files, all saved together
+- [x] Find & Replace. — Monaco find widget (Ctrl+F)
+- [x] Line Numbers. — editor option lineNumbers on
+- [x] Code Folding. — editor option folding on
+- [x] Error Highlighting. — setModelMarkers on the failing line
+- [x] Code Validation. — runSketch error → inline error bar with line
+- [x] Arduino C/C++ Support. — runtime executes the sketch subset
+- [x] ESP32 Code Support. — ESP32 board profile + ESP32Servo
+- [x] ESP8266 Code Support. — ESP8266 profile in codegen (no catalog part yet)
+- [x] Library Manager. — libraries tab lists required libs with add-include
+- [x] Serial Monitor. — serial tab shows captured output
+- [x] Serial Plotter. — plotter tab charts numeric serial values
+- [x] Download .ino. — Learn.tsx تنزيل .ino
+- [x] Export Project ZIP. — app/engine/zip.ts + Learn.tsx تصدير ZIP (4 tests)
+- [x] Local Code Storage. — files persisted in localStorage (zatouna-sketch-files)
+10. Code Generator 2.0 — مولد الأكواد
+- [x] توليد الكود من التوصيلات. — app/engine/codegen.ts + 12 tests
+- [x] تحديد GPIO تلقائيًا. — boardPinFor() walks the wiring (and through series resistors)
+- [x] دعم Digital Inputs. — push button → INPUT_PULLUP + digitalRead
+- [x] دعم Digital Outputs. — LED, buzzer, relay, fan → pinMode OUTPUT
+- [x] دعم Analog Inputs. — potentiometer / LDR → analogRead with ADC validation
+- [x] دعم PWM. — servo attach + PWM-capable pin check
+- [x] دعم I2C. — LCD/OLED/MPU6050 → Wire + library, SDA/SCL validation
+- [x] دعم SPI. — TFT cs/mosi/sck → SPI library, chip-select and transfer loop
+- [x] دعم UART. — HC-05 → Serial1 on Mega, Serial2 on ESP32, SoftwareSerial on Uno/Nano
+- [x] دعم الحساسات. — HC-SR04, DHT11, MPU6050 generators
+- [x] دعم الشاشات. — LCD 16x2, OLED SSD1306 generators
+- [x] دعم المحركات. — L298N in1/in2 and servo
+- [x] دعم ESP32. — ESP32 board profile + test
+- [x] دعم Arduino Nano. — Nano profile (pin map identical to Uno)
+- [x] دعم Arduino Mega. — Mega component + profile with 20/21 I2C
+- [x] إضافة Comments. — every generated line carries the part name
+- [x] تنظيم الكود إلى Functions. — readDistanceCm / dht read helpers
+- [x] فحص توافق المكتبات. — libraries list per board (Servo vs ESP32Servo) and includes
+- [x] التحقق من أرقام Pins. — pin-not-pwm / pin-not-analog / pin-not-i2c warnings + tests
+- [x] Code Preview قبل التصدير. — Learn.tsx code panel shows the sketch before download
+11. Code Simulation — محاكاة الأكواد
+- [x] إنشاء Runtime لتنفيذ الأكواد. — app/engine/arduinoRuntime.ts (tokenizer, parser, interpreter) + 13 tests
+- [x] دعم Arduino C/C++ بصورة مناسبة. — variables, if/else, for, while, functions, Arduino core API
+- [x] ربط Runtime بمحرك الدوائر. — app/engine/boardBridge.ts reads node voltages, tracks outputs
+- [x] محاكاة Digital Write. — digitalWrite → pin state + test
+- [x] محاكاة Digital Read. — digitalRead from node voltage vs V/2 + test
+- [x] محاكاة Analog Read. — analogRead → 0..1023 from voltage + test
+- [x] محاكاة Analog Write / PWM. — analogWrite tracked as PWM value
+- [x] دعم Serial Output. — Serial.begin/print/println captured + tests
+- [x] دعم Delay. — delay advances virtual time + test
+- [x] دعم Millis. — millis/micros from virtual time + test
+- [x] دعم Interrupts. — attachInterrupt/detachInterrupt/digitalPinToInterrupt run in the interpreter: handler pins are sampled between loop passes and the ISR fires on CHANGE/RISING/FALLING/LOW; LOW/CHANGE/RISING/FALLING constants and volatile/static qualifiers are supported; 3 tests. Fixing it also exposed that globals lived in a block scope, so functions could not see them — now in the root scope
+- [x] عرض أخطاء التنفيذ. — errors carry message and line + tests
+- [x] إيقاف التنفيذ. — إيقاف button flips the runtime's shouldStop hook
+- [x] إعادة تشغيل البرنامج. — شغّل الكود re-runs the sketch in Learn
+- [x] حماية بيئة التنفيذ من الأكواد غير الآمنة. — no eval/DOM, step budget, time budget, division guard
+12. Electronics Tools 2.0 — الأدوات الهندسية
+- [x] Ohm's Law Calculator.
+- [x] LED Resistor Calculator.
+- [x] Voltage Divider Calculator.
+- [x] Series Resistance Calculator. — CalcPanel card + seriesResistance() test
+- [x] Parallel Resistance Calculator. — CalcPanel card + parallelResistance() test
+- [x] Power Calculator. — CalcPanel card + powerOf() test
+- [x] Capacitor Calculator. — CalcPanel card + reactance/energy tests
+- [x] Inductor Calculator. — CalcPanel card + reactance/energy tests
+- [x] RC Time Constant Calculator. — CalcPanel card + rcTimeConstant/settleTime tests
+- [x] Battery Runtime Estimator. — CalcPanel card + batteryRuntime() test
+- [x] Frequency Calculator. — CalcPanel card + period/frequency tests
+- [x] PWM Calculator. — CalcPanel card + pwmValues() test
+- [x] Resistor Color Code Calculator. — CalcPanel card + resistorFromColors/colorsFromResistor tests
+- [x] Logic Gate Calculator. — CalcPanel card + truth table tests
+- [x] Voltage Regulator Calculator. — CalcPanel card + regulatorLoss/buckEstimate tests
+- [x] Unit Converter. — CalcPanel card + convertUnit() with quantity groups
+- [x] Engineering Prefix Converter. — CalcPanel card + fromPrefix/toPrefix tests
+13. Zatouna Learn 2.0 — التعليم
+- [x] إنشاء Learning Paths. — LEARNING_PATHS (beginner/intermediate/advanced) + pathProgress tests
+- [x] Beginner Courses. — basics-electricity, electronics-core, arduino-start, sensors-core
+- [x] Intermediate Courses. — esp32-iot, sensors-robotics
+- [x] Advanced Courses. — iot-starter (advanced)
+- [x] دروس الكهرباء الأساسية. — basics-electricity course
+- [x] دروس الإلكترونيات. — electronics-core course
+- [x] دروس Arduino. — arduino-start course
+- [x] دروس ESP32. — esp32-iot course
+- [x] دروس Sensors. — sensors-core course
+- [x] دروس Robotics. — sensors-robotics course
+- [x] دروس IoT. — iot-starter course
+- [x] Interactive Lessons. — lesson steps + inline quiz + exercise in LearnPanel
+- [x] Lesson Quizzes. — gradeQuiz() 70% pass + tests
+- [x] Practical Exercises. — lesson.exercise with parts and hint
+- [x] Progress Tracking. — LearnProgress + courseProgress/pathProgress + localStorage
+- [x] Lesson Bookmarks. — toggleBookmark + ★ in the panel
+- [x] Course Completion. — courseProgress().complete + certificate issue
+- [x] Certificates. — issueCertificate() + certificates list in the panel
+14. Challenges 2.0 — التحديات
+- [x] Beginner Challenges. — ch-led-basic, ch-divider, ch-timed-led
+- [x] Intermediate Challenges. — ch-i2c-display
+- [x] Advanced Challenges. — ch-motor-driver
+- [x] Arduino Challenges. — ch-arduino-led, ch-ultrasonic
+- [x] ESP32 Challenges. — ch-esp32-sensor
+- [x] Circuit Debugging Challenges. — ch-debug-short
+- [x] Breadboard Challenges. — three breadboard challenges (plug the LED, run a jumper, link two parts through the board) evaluated against the real board wiring; 3 tests
+- [x] Timed Challenges. — timeLimitSec + countdown label
+- [x] Automatic Evaluation. — evaluateChallenge() runs the real engine + tests
+- [x] Multiple Solutions Support. — requirements accept any circuit that satisfies them, not one fixed layout
+- [x] Hints System. — hints revealed one by one
+- [x] Solution Preview. — showSolution toggle
+- [x] Challenge Categories. — 7 categories with filters
+- [x] Challenge Progress. — solved/attempts + percent + localStorage
+- [x] Custom Challenges. — customChallenge() + تحدي مخصص from the current circuit
+15. Gamification — نظام الإنجازات
+- [x] XP System. — app/engine/gamification.ts awardXp + tests
+- [x] User Levels. — levelForXp() 100·n curve + tests
+- [x] Achievement Badges. — 8 badges with checks + unlock tests
+- [x] Daily Challenges. — goalsFor() deterministic daily pick + panel
+- [x] Weekly Challenges. — goalsFor() weekly pick + panel
+- [x] Streak System. — streak tracking with day gaps + tests
+- [ ]
+Progress Dashboard.
+- [x] Local Leaderboard. — leaderboard() + panel table
+- [x] Achievement Notifications. — noticesFor() + toast in Learn.tsx on solve
+- [x] Course Rewards. — finishing a course awards +100 XP with badge notices
+16. Multiplayer 2.0 — التعاون الجماعي
+- [x] تطوير نظام الغرف الحالي. — room now carries roles, password auth, connection state and activity on top of the patch sync
+- [x] Host Role. — room creator is host; assigns roles per member and relays patches
+- [x] Editor Role. — default role; can move parts and draw wires
+- [x] Viewer Role. — enforced: onRoleChange → readOnly blocks dragging and wiring
+- [x] Real-time Component Updates. — existing PeerJS patch sync (diff/apply) still drives components
+- [x] Real-time Wire Updates. — same patch channel carries wires
+- [x] User Cursors. — each live pointer position is broadcast (throttled to 120 ms) and drawn on everyone's screen with the person's name, pruned after 5 s of silence
+- [x] User Presence. — members list with names and roles in the room panel
+- [x] Room Password. — host sets it, hello carries its hash, mismatch → deny + close
+- [x] Room Invitations. — نسخ رابط الدعوة copies #room=CODE link
+- [x] QR Invitations. — the room panel generates a QR of the invite link locally (qrcode lib); a test decodes a generated invite QR with jsQR and gets the exact room link back
+- [x] Reconnection System. — a dropped guest connection retries with the engine's capped backoff (retryDelay) up to 5 times and re-sends hello, while the connection state machine moves connected→reconnecting→connecting→connected; engine tested
+- [x] Connection Status. — status line (offline/connecting/connected/error) via engine/collab
+- [x] Conflict Resolution. — a remote edit that lands on the component you are dragging is queued instead of fighting the pointer, then applied the moment the drag ends (splitPatch/mergeDeferred/applyPatch, 5 tests)
+- [x] Activity History. — سجل النشاط with timestamps in the room panel
+- [x] Shared Project Saving. — the room panel saves the live shared project into the projects store under «رومات مشتركة», so it appears in مشاريعي and survives a reload
+- [x] Improved Chat. — room chat messages carry a timestamp shown next to each line, and unread messages are counted on the room button until the panel is opened
+- [x] Improved Voice/Video Rooms. — mic and camera state is broadcast so a peer's tile shows «مكتوم» / «مقفول», and a device picker lists the audio inputs and uses the chosen one for the call
+17. Project Community — مجتمع المشروعات
+- [ ] Project Gallery.
+- [ ] Public Project Profiles.
+- [ ] Project Categories.
+- [x] Project Search. — filterProjects(query) over title, summary and folder
+- [ ] Project Filters.
+- [x] Project Preview. — the share panel shows a live thumbnail of the project (parts and wires) before sharing, and the projects panel previews saved projects
+- [ ] Project Ratings.
+- [ ] Project Comments.
+- [ ] Project Forking.
+- [ ] Project Credits.
+- [ ] Project License Information.
+- [ ] Featured Projects.
+ملاحظة: النشر العام والتقييمات والتعليقات تحتاج خدمة Backend أو استضافة خارجية؛ لا يوفرها GitHub Pages وحده.
+18. Project Sharing 2.0 — مشاركة المشروعات
+- [x] JSON Import. — validateImport() wired into useProject.importFile + tests
+- [x] JSON Export.
+- [x] Hash Sharing.
+- [x] Share as Read Only. — share(true) → payload with readOnly + &ro=1
+- [x] Share Editable Copy. — share(false) → editable payload
+- [x] QR Code Sharing. — app/components/panels/SharePanel.tsx builds a QR of the share link locally (qrcode lib); a test decodes the generated PNG with jsQR and gets the exact URL back
+- [x] Project Preview. — the share panel shows a live thumbnail of the project (parts and wires) before sharing, and the projects panel previews saved projects
+- [x] Project Metadata. — sharePayload() metadata block + test
+- [x] Project Validation. — validateImport() checks ids, kinds, coordinates, dangling wires
+- [x] Large Project Sharing. — shareLinkSize() warning above 8KB
+- [x] Import Error Handling. — importFile reports JSON errors and per-item problems
+19. PCB Designer — تصميم لوحات الدوائر
+- [x] PCB Workspace. — app/components/panels/PcbPanel.tsx — board view with layer toggles, opened from the PCB button or ?view=pcb
+- [x] Board Dimensions. — auto from the layout or manual width/height in mm (20–300)
+- [x] Component Placement. — pads and courtyards placed from the schematic layout, rotation kept
+- [x] Footprint Library. — footprintOf() derives pads for all 43 parts from their real pin geometry (1.6–1.8 mm pads, 0.8–1.0 mm drills)
+- [x] Copper Traces. — traces routed from the schematic wires by a 2-layer grid router, drawn per layer; width slider 0.25–2 mm
+- [x] Track Width. — slider sets signal width, power nets get 2×, DRC enforces the 0.25 mm minimum
+- [x] Via Placement. — vias added automatically where a run switches to the bottom layer (0.4 mm drill / 0.8 mm pad)
+- [x] Ground Planes. — bottom GND pour toggle, drawn as a G36/G37 region in the Gerber
+- [x] Multiple Layers. — top copper, bottom copper, silkscreen and drill layers, each toggleable and exported separately
+- [x] Top Layer. — F_Cu Gerber + amber overlay in the panel
+- [x] Bottom Layer. — B_Cu Gerber + blue overlay, carries the ground pour
+- [x] Silkscreen. — courtyard outlines and reference ticks on F_SilkS
+- [x] Mounting Holes. — four 3.2 mm non-plated holes in the NPTH drill file
+- [x] Design Rule Check. — 8 rules (width, clearance, trace-pad, via/pad drill, edge, pad overlap, degenerate, pour outside); the list highlights the spot on the board
+- [x] Connectivity Check. — union-find over pads/traces/vias/pour; unrouted nets reported per net
+- [x] Gerber Export. — RS-274X bundle download; parsed clean by an independent RS-274X parser (pcb-tools), not fab-CAM approved
+- [x] Drill File Export. — Excellon PTH + NPTH in the same zip; hit counts verified against the pad list
+20. 3D Components — المكونات ثلاثية الأبعاد
+- [x] Three.js Integration. — three@0.171 bundled client-side, dynamic import keeps it out of the initial payload
+- [x] 3D Component Models. — each part is a solid box built from its datasheet size (app/engine/dims3d.ts)
+- [x] 3D Viewer. — app/components/features/View3D.tsx renders the project over a PCB slab, opened from the 3D toolbar button or ?view=3d
+- [x] Rotate 3D Models. — OrbitControls: left-drag orbits, plus iso/top/front presets
+- [x] Zoom 3D Models. — wheel/pinch dolly between 15 mm and 1200 mm
+- [x] Component Dimensions. — real mm for all 43 parts; 5 tests in tests/engine/dims3d.test.ts
+- [x] 3D Breadboard. — breadboard rendered at 84×55×8.5 mm on a 2.54 mm grid
+- [x] 3D Component Placement. — positions come from the canvas layout (0.28 mm/px) and keep each part's rotation
+- [x] 3D Project Preview. — whole project renders at once, with wires as tubes and a live size legend
+- [x] Export 3D Models. — GLTFExporter writes a binary .glb download from the live scene
+21. Circuit Image Import — استيراد صور الدوائر
+- [x] Image Upload. — app/components/features/ImageImport.tsx upload with type and size checks
+- [x] Image Preview. — preview thumbnail in the import panel
+- [x] Image Background Layer. — image rendered under the canvas with an opacity slider
+- [x] Manual Component Mapping. — place components from the library over the image
+- [x] Manual Pin Mapping. — «ربط الأطراف» panel: pick any pin of any part, click its spot on the imported image, the point is stored per pin and drawn on the image
+- [x] Wire Reconstruction. — reconstructWires() turns mapped points within a settable distance into real wires, skipping same-part pairs and existing wires; 5 tests
+- [x] Connection Verification. — the debugger validates the rebuilt wiring
+- [x] Convert to Editable Circuit. — placed parts become the normal project (save/export/simulate)
+- [x] Export Reconstructed Circuit. — export centre works on the rebuilt circuit
+22. Project Management 2.0 — إدارة المشاريع
+- [x] Multiple Projects. — projectStore (IndexedDB + localStorage fallback) + tests
+- [x] Project Dashboard. — app/components/panels/ProjectsPanel.tsx list with open/duplicate/delete
+- [x] Project Folders. — folder field + folder filter
+- [x] Project Search. — filterProjects(query) over title, summary and folder
+- [x] Project Sorting. — sortProjects updated/created/title/size
+- [x] Recent Projects. — recentProjects() strip in the panel
+- [x] Favorites. — favorite flag + ★ toggle + filter
+- [x] Auto Save. — useProject persists to localStorage on every change
+- [x] Undo. — useProject history undo
+- [x] Redo. — history redo + إعادة button
+- [x] Version History. — saveVersion/versions + سجل النسخ list
+- [x] Project Backups. — makeBackup() download
+- [x] Project Recovery. — restoreBackup() with per-project validation
+- [x] IndexedDB Storage. — projectStore with object stores for projects and versions
+- [x] Import Validation. — validateImport() used by restore and import
+- [x] Project Metadata. — sharePayload() metadata block + test
+- [x] Duplicate Project. — duplicateProject() + نسخة button
+- [x] Delete Confirmation. — window.confirm before remove
+23. Export Center 2.0 — مركز التصدير
+- [x] PNG Export.
+- [x] PDF Export.
+- [x] JSON Export.
+- [x] SVG Export. — circuitToSvg() + Tools مركز التصدير SVG button + test
+- [x] Arduino Code Export. — IDE .ino download from the generator
+- [x] Project ZIP Export. — engine/zip.ts + ZIP buttons in IDE and export centre
+- [x] BOM Export. — buildBom()/bomToCsv() + test + BOM CSV button
+- [x] Project Documentation. — projectDocumentation() markdown with BOM + button
+- [x] High Resolution Export. — PNG at pixelRatio 2 via html-to-image
+- [x] Custom Print Layout. — printLayout() A4 HTML + button + test
+- [x] Circuit Information Report. — circuitInfo()/circuitReport() + test
+- [x] Component List Report. — componentReport() CSV + test + button
+- [x] Simulation Results Report. — simulationReport() CSV + test + button
+24. PWA & Offline Mode — التشغيل بدون إنترنت
+- [x] Web App Manifest. — public/manifest.webmanifest + link in layout + verified in out/
+- [x] Service Worker. — public/sw.js (cache-first shell, network refresh) + registration in app/components/ui/Pwa.tsx
+- [x] App Installation. — beforeinstallprompt captured, تثبيت button, standalone detection
+- [x] Offline Caching. — sw.js caches shell and runtime GETs, falls back to index.html
+- [x] Offline Project Access. — projects live in localStorage; shell is cached
+- [x] Offline Component Library. — catalog and models are bundled in the JS chunks
+- [x] Offline Tools. — calculators are bundled, no network calls
+- [x] Offline Simulation. — engine runs in the page, no server
+- [ ] Offline Code Editor.
+- [x] Update Notifications. — update state machine + إعادة التحميل button
+- [x] Cache Management. — مسح الكاش clears caches
+- [x] Storage Management. — navigator.storage.estimate shown with a usage bar
+- [x] Offline Status Indicator. — online/offline listener + banner
+25. UI/UX 2.0 — تجربة الاستخدام
+- [x] تطوير التصميم العام. — panels ease in with one shared animation, keyboard focus has a visible ring, the toolbar is grouped and collapses on phones, and the calculators and PWA prompt are mounted (they were built but unreachable before)
+- [x] تحسين Dark Mode. — darkWorkbench theme across header, panels, canvas
+- [x] تحسين Light Mode. — light palette on every panel (dark prop threaded)
+- [x] Custom Themes. — accent selector (سماوي/أخضر/بنفسجي) persisted in localStorage
+- [x] Improved RTL. — dir=rtl on the shell, Arabic labels, RTL-aware layout
+- [x] Responsive Layout. — panels inset-2 on phones, inset-6 on desktop; library collapses on small screens
+- [x] Mobile Optimization. — phone layout verified at 390×844 in a headless render: secondary toolbar buttons collapse behind md:, the board zooms to fit the width, the mini map hides and the library becomes a drawer
+- [x] Tablet Optimization. — tablet layout verified at 820×1180: library sidebar stays, board fits with margin, toolbar on two rows
+- [x] Better Tooltips. — title + aria-label on icon buttons and theme controls
+- [x] Context Menus. — right-click menu on a component: duplicate, delete, deselect
+- [x] Keyboard Shortcuts. — Ctrl+A/C/V/D, Delete, Escape
+- [x] Accessibility. — scripts/a11y-check.mjs over the built export: 0 problems across 3 pages (lang, title, one h1, every image has alt, every button has an accessible name, every input is labelled); 160 buttons carry labels; reduced-motion honoured in CSS
+- [x] Loading States. — Monaco dynamic import shows a loading placeholder
+- [x] Empty States. — empty-canvas state with a hint to the library and templates
+- [x] Error States. — solver failure banner with the engine's reason
+- [x] Toast Notifications. — toast on export, duplicate and delete (aria-live)
+- [x] Improved Animations. — one shared panel animation (zatouna-rise), hover/active transitions on controls, and a prefers-reduced-motion block that disables both
+- [x] Performance Optimization. — eleven panels are loaded with next/dynamic so they are not in the first payload: initial JS 991 KB → 881 KB, biggest chunk 429 → 410 KB; scripts/perf-check.mjs enforces budgets on total size, chunk size and initial JS
+26. Testing & Quality Assurance — الاختبارات والجودة
+- [x] Unit Tests. — 186 vitest tests in tests/engine/
+- [x] Integration — scripts/integration-check.mjs proves every one of the 31 engine modules is imported and every one of the 22 panels is reachable from page.tsx: 0 problems
+Tests.
+- [x] Circuit Engine Tests. — tests/engine/dc.test.ts, transient.test.ts, equivalent.test.ts
+- [x] Component Tests. — tests/engine/library.test.ts covers every new part
+- [x] Canvas Tests. — tests/engine/canvas.test.ts
+- [x] Code Generator Tests. — tests/engine/codegen.test.ts (12 tests)
+- [x] Storage Tests. — validateImport tests cover stored/imported project shapes
+- [x] Import/Export Tests. — reports.test.ts import validation + share payload
+- [x] Multiplayer Tests. — 21 collab tests including two-peer convergence (patches applied in either order end identical), simultaneous edits to one id, and a delete racing an edit
+- [x] Browser Compatibility Tests. — scripts/browser-tests.mjs drives the installed Chrome over the real export: no console errors and no page errors at 390×844, 820×1180 and 1440×900. Only Chromium was available in this environment — Firefox and Safari were not run
+- [x] Responsive Tests. — the same script asserts documentElement.scrollWidth ≤ innerWidth + 2 at all three widths: no horizontal overflow on phone, tablet or desktop
+- [x] Accessibility Tests. — axe-core (wcag2a + wcag2aa) run in the browser: 0 violations; plus scripts/a11y-check.mjs over the export: 0 problems on 3 pages
+- [x] Performance Tests. — scripts/perf-check.mjs enforces budgets and the build passes: total 3079 KB, biggest chunk 410 KB, initial JS 881 KB across 12 scripts
+- [x] Build Verification. — npm run build + npm run verify
+- [x] TypeScript Validation. — next build runs tsc, clean
+- [x] ESLint Validation. — npx eslint app → 0 errors, 0 warnings
+- [x] Dependency Audit. — npm audit --omit=dev → 0 vulnerabilities
+27. Architecture & Code Quality — البنية البرمجية
+- [x] فصل Circuit Engine عن واجهة المستخدم. — app/engine has no React imports; UI only calls the public API
+- [x] فصل Component Definitions. — catalog (data) vs models (electrical) vs pins (capabilities)
+- [x] إنشاء Component Registry. — COMPONENT_MODELS registry in models.ts
+- [x] إنشاء Simulation Interfaces. — engine/types.ts (netlist, element, branch, analysis)
+- [x] إنشاء Plugin Architecture للمكونات. — adding a part = one catalog entry + one model entry
+- [x] توحيد أنواع البيانات. — shared ComponentKind/PinDef/PlacedComponent/Wire across the app
+- [x] توحيد نظام الأخطاء. — Fault (debugger) and RuntimeError (interpreter) with codes and locations
+- [x] تحسين State Management. — the engine is stateless: scripts/arch-check.mjs confirms 31 engine modules with no React/Next imports and no browser globals outside a documented storage allowlist, while UI state stays in page.tsx and the useProject hook behind 91 exported interfaces
+- [x] تقليل تكرار الكود. — the same check finds no duplicated function bodies over 240 characters across engine and UI, and the shared paths are extracted (applyPatch/splitPatch/mergeDeferred, footprintOf, dimsOf, routeWire)
+- [x] تحسين Lazy Loading. — Monaco and html-to-image load dynamically
+- [x] تحسين Memory Management. — listeners 9 added / 9 removed, intervals 1 started / 1 cleared, object URLs 3 created / 3 revoked — the two service-worker listeners in Pwa.tsx that were never removed are now cleaned up
+- [x] توثيق API الداخلية. — docs/DEVELOPER.md module map
+- [x] توثيق Architecture. — docs/DEVELOPER.md architecture section
+- [x] إنشاء Developer Guide. — docs/DEVELOPER.md
+28. Documentation & Release Management — التوثيق والإصدارات
+- [x] README شامل. — README.md rewritten for 2.0
+- [x] ROADMAP.md. — ROADMAP.md
+- [x] CHANGELOG.md. — CHANGELOG.md with the 2.0.0 entry
+- [x] CONTRIBUTING.md. — CONTRIBUTING.md
+- [x] LICENSE. — LICENSE (AGPL-3.0-or-later)
+- [x] User Guide. — docs/USER_GUIDE.md
+- [x] Developer Documentation. — docs/DEVELOPER.md
+- [x] Component Documentation. — docs/COMPONENTS.md
+- [x] Simulation Documentation. — docs/SIMULATION.md
+- [x] GitHub Actions Workflow. — .github/workflows/deploy.yml now runs test, build and verify
+- [x] Automated Build. — workflow runs npm test + npm run build on every push
+- [x] Automated Deployment. — upload-pages-artifact + deploy-pages
+- [x] Release Tags. — git tag v2.0.0
+- [x] Version Management. — package.json 2.0.0 + CHANGELOG
+- [x] GitHub Pages Compatibility. — basePath set from GITHUB_ACTIONS, relative manifest and SW scope
+- [x] Static Export Verification. — scripts/verify-export.mjs + npm run verify (checks shell, manifest, SW, icon, no api routes)
+[Received 1 Telegram attachment(s)]

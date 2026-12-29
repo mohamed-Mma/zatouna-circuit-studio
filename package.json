@@ -1,29 +1,51 @@
 {
   "name": "zatouna-circuit-studio",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "node scripts/verify-export.mjs",
+    "check": "npm test && npm run build && npm run verify",
+    "verify:fab": "python3 scripts/verify-fab.py",
+    "check:a11y": "node scripts/a11y-check.mjs out",
+    "check:perf": "node scripts/perf-check.mjs out",
+    "check:wiring": "node scripts/integration-check.mjs",
+    "check:all": "npm run check:arch && npm run check:a11y && npm run check:perf && npm run check:wiring && npm run verify:fab && npm run test:browser",
+    "test:browser": "node scripts/browser-tests.mjs",
+    "check:arch": "node scripts/arch-check.mjs"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "html-to-image": "^1.11.13",
+    "jspdf": "^4.0.0",
     "next": "16.4.6",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "peerjs": "^1.5.5",
-    "html-to-image": "^1.11.13",
-    "jspdf": "^4.0.0"
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.171.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsqr": "^1.4.0",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^7.0.0",
+    "vitest": "^4.0.0"
   }
 }
